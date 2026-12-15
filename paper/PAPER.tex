@@ -1,0 +1,367 @@
+\documentclass[journal]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[indonesian]{babel}
+\addto\captionsindonesian{\renewcommand{\abstractname}{Abstrak}}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\usepackage{url}
+\usepackage{cite}
+\usepackage{float}
+\usepackage{array}
+\usepackage{microtype}
+\renewcommand{\abstractname}{Abstrak}
+\renewcommand{\IEEEkeywordsname}{Kata Kunci}
+\sisetup{output-decimal-marker={,}, per-mode=symbol}
+\graphicspath{{../figures/}}
+\hyphenation{hid-ro-sta-tik po-li-pro-pi-le-na}
+
+\title{Analisis Gaya Apung dan Berat Semu pada Benda dalam Fluida Berdasarkan Prinsip Archimedes}
+
+\author{Abyan Faris Alana$^{1}$, Muhammad Naufal Riqulloh$^{2}$, dan Ahmad Radhy, S.Si., M.Si.$^{3}$\\
+\textit{Departemen Teknik Instrumentasi, Fakultas Vokasi, Institut Teknologi Sepuluh Nopember, Surabaya.}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\textnormal{\textit{Penelitian ini menganalisis gaya apung dan berat semu pada benda di dalam fluida melalui dua model statis berdasarkan prinsip Archimedes. Model pertama merepresentasikan balok aluminium yang dicelupkan secara bertahap ke dalam air dan ditahan oleh neraca pegas. Model kedua merepresentasikan balok polipropilena yang mengapung bebas di permukaan air. Kedua model menggunakan geometri balok berukuran panjang 0,10 m, lebar 0,05 m, dan tinggi 0,04 m. Pemodelan dan perhitungan numerik dilakukan menggunakan Python dengan pustaka NumPy, sedangkan visualisasi data dibuat menggunakan Matplotlib. Variasi yang diterapkan adalah kedalaman pencelupan untuk Model 1 serta massa jenis benda 500--950 kg/m$^3$ untuk Model 2. Hasil menunjukkan bahwa gaya apung maksimum pada balok aluminium adalah 1,958 N, sedangkan pembacaan neraca pegas turun dari 5,296 N menjadi 3,338 N setelah benda tercelup seluruhnya. Penurunan tersebut tidak menunjukkan berkurangnya massa atau berat gravitasi benda, melainkan berkurangnya gaya penahan yang dibaca neraca. Pada Model 2, benda dengan massa jenis nominal 900 kg/m$^3$ tercelup sebesar 90,16\% dengan tinggi tercelup 3,606 cm. Variasi massa jenis pada model kedua merupakan variasi parametrik matematis, bukan representasi sepuluh material polipropilena yang berbeda. Pemeriksaan residu kesetimbangan menunjukkan konsistensi numerik hingga presisi komputasi. Penelitian ini merupakan pemodelan matematis dan komputasional, bukan eksperimen atau validasi eksperimental.}}
+\end{abstract}
+
+\begin{IEEEkeywords}
+\textnormal{\textit{Prinsip Archimedes, gaya apung, berat semu, tekanan hidrostatik, Python, benda mengapung.}}
+\end{IEEEkeywords}
+
+\section{Pendahuluan}
+Interaksi antara benda dan fluida dapat diamati melalui perubahan gaya yang bekerja pada benda ketika sebagian atau seluruh volumenya tercelup. Salah satu fenomena penting dalam mekanika fluida adalah gaya apung, yaitu resultan gaya tekanan fluida yang arahnya ke atas. Besarnya gaya apung berkaitan dengan berat fluida yang dipindahkan oleh benda, sebagaimana dinyatakan dalam prinsip Archimedes \cite{openstax}.
+
+Fenomena tersebut dapat diamati pada dua keadaan yang berbeda. Pada benda yang ditahan menggunakan neraca pegas, gaya apung mengurangi besar gaya ke atas yang harus diberikan neraca untuk mempertahankan kesetimbangan. Akibatnya, pembacaan neraca atau berat semu menjadi lebih kecil, meskipun massa dan berat gravitasi benda tetap. Sementara itu, benda yang memiliki massa jenis lebih kecil daripada fluida dapat mengapung sebagian hingga gaya apung sama dengan berat benda.
+
+Penelitian ini bertujuan membangun dan menganalisis dua model statis tersebut menggunakan geometri balok yang sama. Model pertama menggunakan aluminium sebagai benda yang ditahan neraca pegas, sedangkan Model 2 menggunakan SABIC PPcompound 5521 sebagai contoh material dengan massa jenis nominal 900 kg/m$^3$. Nilai massa jenis air pada 20~$^\circ$C ditetapkan sebesar 998,207 kg/m$^3$ berdasarkan tabel massa jenis air suling bebas udara pada OIML R 49-2 \cite{OIML}. Nilai massa jenis SABIC PPcompound 5521 mengacu pada data material yang menyatakan nilai tipikal 900 kg/m$^3$ \cite{SABIC}.
+
+Penelitian De Paiva menggunakan prinsip Archimedes, kesetimbangan gaya, dan massa jenis untuk menyusun deskripsi teoretis benda yang mengapung dalam wadah sehari-hari \cite{depaiva2019}. Pembahasan tersebut relevan dengan Model 2, khususnya dalam menjelaskan hubungan antara massa jenis dan kondisi mengapung. Naylor dan Tsai membahas peran tegangan permukaan pada benda di antarmuka gas--cairan serta menunjukkan bahwa kontribusi meniskus dapat menjadi penting pada bilangan Bond rendah \cite{naylor2022}. Sementara itu, Lima menurunkan gaya fluida melalui integral permukaan tekanan dan membahas kondisi ketika benda bersentuhan dengan dinding atau dasar wadah, yang dapat menyebabkan gaya resultan berbeda dari prediksi Archimedes untuk benda yang dikelilingi fluida \cite{lima2012}.
+
+Berdasarkan cakupan tersebut, penelitian ini menempatkan dua konfigurasi kesetimbangan sebagai fokus analisis komputasional: benda yang ditahan neraca pegas dan benda yang mengapung bebas. Posisi ini tidak dimaksudkan untuk menyatakan bahwa perbandingan kedua konfigurasi belum pernah dilakukan oleh penelitian lain, melainkan untuk menyajikan keduanya dalam satu kerangka geometri balok, fluida, dan prosedur verifikasi yang konsisten.
+
+Kontribusi penelitian ini adalah penyajian perbandingan komputasional antara perubahan pembacaan neraca pegas pada benda yang ditahan dan fraksi pencelupan pada benda yang mengapung bebas. Model disusun secara sederhana agar hubungan antara massa jenis, volume fluida yang dipindahkan, gaya apung, dan kesetimbangan gaya dapat dianalisis secara kuantitatif. Penelitian tidak mengklaim kebaruan prinsip fisika dan tidak melibatkan pengujian laboratorium.
+
+\section{Landasan Teori}
+\subsection{Tekanan Hidrostatik}
+Pada fluida diam dengan massa jenis konstan, tekanan ukur pada kedalaman $h$ dari permukaan fluida dinyatakan sebagai
+\begin{equation}
+p=\rho_f g h,
+\label{eq:pressure}
+\end{equation}
+dengan $p$ adalah tekanan ukur (Pa), $\rho_f$ massa jenis fluida (kg/m$^3$), dan $g$ percepatan gravitasi (m/s$^2$). Tekanan absolut dapat dituliskan sebagai $p_{\mathrm{abs}}=p_{\mathrm{atm}}+\rho_fgh$. Dalam penelitian ini, tekanan atmosfer $p_{\mathrm{atm}}=101325$ Pa digunakan sebagai tekanan referensi. Karena tekanan atmosfer bekerja pada permukaan benda dari semua sisi yang relevan, perhitungan gaya apung menggunakan perbedaan tekanan hidrostatik relatif terhadap permukaan fluida.
+
+\subsection{Prinsip Archimedes dan Gaya Apung}
+Prinsip Archimedes menyatakan bahwa gaya apung pada benda yang berada di dalam fluida sama dengan berat fluida yang dipindahkan \cite{openstax}. Dengan demikian,
+\begin{equation}
+F_B=\rho_f g V_{\mathrm{disp}},
+\label{eq:buoyancy}
+\end{equation}
+dengan $F_B$ adalah gaya apung (N) dan $V_{\mathrm{disp}}$ volume fluida yang dipindahkan (m$^3$). Gaya apung berarah ke atas.
+
+Untuk balok dengan panjang $L$, lebar $b$, dan tinggi $H$, luas alas serta volume total masing-masing adalah
+\begin{equation}
+A=Lb,\qquad V_o=LbH=AH.
+\label{eq:geometry}
+\end{equation}
+Jika $h$ menyatakan kedalaman sisi bawah balok dari permukaan air, volume tercelup dapat dituliskan
+\begin{equation}
+V_{\mathrm{disp}}=A\min\{\max(h,0),H\}.
+\label{eq:vdisp}
+\end{equation}
+Persamaan tersebut berlaku untuk konfigurasi balok dengan sisi bawah mendatar dan orientasi tetap.
+
+\subsection{Berat Semu pada Benda yang Ditahan}
+Berat gravitasi benda adalah
+\begin{equation}
+F_g=mg=\rho_o V_o g,
+\label{eq:weight}
+\end{equation}
+dengan $m$ massa benda dan $\rho_o$ massa jenis benda. Pada Model 1, benda ditahan oleh neraca pegas. Dengan arah ke atas sebagai arah positif, kesetimbangan gaya vertikal memberikan
+\begin{equation}
+T+F_B-F_g=0.
+\label{eq:equilibrium1}
+\end{equation}
+Oleh karena itu, tegangan neraca pegas adalah
+\begin{equation}
+T=F_g-F_B.
+\label{eq:apparent}
+\end{equation}
+Dalam konfigurasi ini, pembacaan neraca pegas sama dengan berat semu. Gaya apung mengurangi gaya penahan yang perlu diberikan neraca, bukan mengurangi massa atau berat gravitasi benda. Pengaruh gaya apung udara diabaikan sehingga berat awal di udara dimodelkan sebagai $mg$.
+
+\subsection{Kesetimbangan Benda Mengapung}
+Pada benda yang mengapung bebas dan berada dalam kesetimbangan statis, gaya apung sama dengan berat benda:
+\begin{equation}
+F_B=F_g.
+\label{eq:float}
+\end{equation}
+Dengan menggunakan (\ref{eq:buoyancy}) dan (\ref{eq:weight}), diperoleh
+\begin{equation}
+\rho_f gV_{\mathrm{sub}}=\rho_o gV_o,
+\end{equation}
+sehingga fraksi volume tercelup adalah
+\begin{equation}
+\frac{V_{\mathrm{sub}}}{V_o}=\frac{\rho_o}{\rho_f}.
+\label{eq:fraction}
+\end{equation}
+Untuk balok seragam, tinggi tercelup dapat dihitung menggunakan
+\begin{equation}
+h_{\mathrm{sub}}=\frac{\rho_o}{\rho_f}H.
+\label{eq:height}
+\end{equation}
+Persamaan (\ref{eq:fraction}) dan (\ref{eq:height}) berlaku untuk benda yang mengapung sebagian dengan syarat $0<\rho_o<\rho_f$.
+
+\subsection{Pengaruh Tegangan Permukaan dan Bilangan Bond}
+Pengaruh tegangan permukaan pada antarmuka air--udara dapat diperkirakan melalui bilangan Bond, yaitu perbandingan skala gaya gravitasi terhadap gaya tegangan permukaan:
+\begin{equation}
+Bo=\frac{\Delta\rho\,g\,L_c^2}{\sigma},
+\label{eq:bond}
+\end{equation}
+dengan $\Delta\rho$ adalah perbedaan massa jenis antara air dan udara, $L_c$ panjang karakteristik, dan $\sigma$ tegangan permukaan. Untuk estimasi ini digunakan $\Delta\rho\approx\rho_f=998{,}207$ kg/m$^3$, $g=9{,}80665$ m/s$^2$, $L_c=0{,}040$ m, dan $\sigma=0{,}0728$ N/m. Diperoleh $Bo\approx215{,}1$. Nilai tersebut lebih besar dari satu dan menunjukkan bahwa skala gravitasi lebih dominan daripada skala tegangan permukaan untuk panjang karakteristik yang dipilih. Naylor dan Tsai menyebutkan bahwa pengaruh tegangan permukaan umumnya berkurang pada ukuran benda yang jauh lebih besar daripada panjang kapiler, dan memberikan $Bo$ sekitar 100 sebagai panduan praktis untuk banyak aplikasi \cite{naylor2022}. Oleh karena itu, pengabaian tegangan permukaan pada model balok berukuran 4 cm diperlakukan sebagai pendekatan orde pertama yang beralasan, bukan bukti bahwa pengaruh tegangan permukaan tepat bernilai nol. Pengaruh sudut kontak, bentuk meniskus, dan kondisi pembasahan tidak dimodelkan.
+
+\section{Metodologi Penelitian}
+\subsection{Jenis dan Pendekatan Penelitian}
+Penelitian ini merupakan pemodelan matematis dan simulasi komputasional. Persamaan fisika diturunkan dari tekanan hidrostatik, prinsip Archimedes, dan kesetimbangan gaya. Perhitungan numerik dilakukan menggunakan Python dengan pustaka NumPy. Data hasil perhitungan diekspor ke CSV dan divisualisasikan menggunakan Matplotlib. Hasil komputasi dibandingkan dengan hasil perhitungan analitis berdasarkan persamaan model. Perbandingan ini merupakan verifikasi matematis-komputasional, bukan validasi eksperimental.
+
+Alur penelitian ditunjukkan pada Gambar~\ref{fig:flow}. Diagram tersebut merangkum tahapan dari studi literatur hingga penarikan kesimpulan.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.72\columnwidth]{diagram_alir_metodologi.png}
+\caption{Diagram alir metodologi penelitian.}
+\label{fig:flow}
+\end{figure}
+
+\subsection{Parameter dan Geometri}
+Kedua model menggunakan balok dengan geometri identik. Parameter yang digunakan ditunjukkan pada Tabel~\ref{tab:parameter}. Massa jenis air 998,207 kg/m$^3$ merupakan nilai air suling bebas udara pada 20~$^\circ$C dari tabel OIML \cite{OIML}. Massa jenis 900 kg/m$^3$ untuk SABIC PPcompound 5521 merupakan nilai tipikal pada lembar data material \cite{SABIC}. Nilai massa jenis pada rentang 500--950 kg/m$^3$ di Model 2 diperlakukan sebagai variasi parametrik matematis untuk mengamati pengaruh perubahan massa jenis, bukan sebagai sepuluh jenis material polipropilena yang berbeda.
+
+\begin{table}[!t]
+\caption{Parameter Model}
+\label{tab:parameter}
+\centering
+\footnotesize
+\begin{tabular}{lll}
+\toprule
+Parameter & Nilai & Keterangan\\
+\midrule
+$L$ & 0,1000 m & Panjang balok\\
+$b$ & 0,05000 m & Lebar balok\\
+$H$ & 0,04000 m & Tinggi balok\\
+$A$ & 0,005000 m$^2$ & Luas alas\\
+$V_o$ & 0,0002000 m$^3$ & Volume balok\\
+$g$ & 9,80665 m/s$^2$ & Gravitasi\\
+$\rho_f$ & 998,207 kg/m$^3$ & Air, 20~$^\circ$C\\
+$\rho_o$ Model 1 & 2700 kg/m$^3$ & Aluminium\\
+$\rho_o$ Model 2 & 900 kg/m$^3$ & SABIC PPcompound 5521\\
+$p_{\mathrm{atm}}$ & 101325 Pa & Tekanan atmosfer referensi\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Variabel Penelitian}
+Variabel bebas, terikat, dan kontrol untuk setiap konfigurasi dirangkum pada Tabel~\ref{tab:variabel1} dan Tabel~\ref{tab:variabel2}. Pada Model 2, variasi massa jenis merupakan variasi parametrik matematis, bukan pengujian terhadap sejumlah material yang berbeda.
+
+\begin{table}[!t]
+\caption{Variabel Penelitian Model 1}
+\label{tab:variabel1}
+\centering
+\footnotesize
+\begin{tabular}{p{0.19\columnwidth}p{0.29\columnwidth}p{0.40\columnwidth}}
+\toprule
+Jenis & Variabel & Keterangan\\
+\midrule
+Bebas & Kedalaman $h$ & 0--6 cm\\
+Terikat & $F_B$, $T$ & Gaya apung dan pembacaan neraca\\
+Kontrol & $\rho_f$, $L$, $b$, $H$, $g$, $\rho_o$ & Air, geometri, gravitasi, aluminium\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!t]
+\caption{Variabel Penelitian Model 2}
+\label{tab:variabel2}
+\centering
+\footnotesize
+\begin{tabular}{p{0.19\columnwidth}p{0.29\columnwidth}p{0.40\columnwidth}}
+\toprule
+Jenis & Variabel & Keterangan\\
+\midrule
+Bebas & $\rho_o$ & 500--950 kg/m$^3$\\
+Terikat & $V_{\mathrm{sub}}/V_o$, $h_{\mathrm{sub}}$ & Fraksi dan tinggi tercelup\\
+Kontrol & $\rho_f$, $L$, $b$, $H$, $g$ & Air, geometri, gravitasi\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Model dan Variasi Simulasi}
+Perhitungan kedua model diimplementasikan dalam program Python. Program menghasilkan data numerik dan menyimpannya dalam format CSV. Selanjutnya, data divisualisasikan menjadi empat grafik kuantitatif menggunakan Matplotlib. Konfigurasi geometris kedua model juga ditampilkan melalui visualisasi tiga dimensi yang dibuat menggunakan Python dan Matplotlib. Dengan demikian, grafik kuantitatif dan visualisasi konfigurasi digunakan untuk menyajikan hasil serta representasi fisik model.
+
+Pada Model 1, balok aluminium dicelupkan dengan variasi kedalaman sisi bawah $h$ dari 0 sampai 0,060 m dengan interval 0,001 m. Gaya apung dihitung menggunakan (\ref{eq:buoyancy}) dan (\ref{eq:vdisp}), sedangkan pembacaan neraca dihitung menggunakan (\ref{eq:apparent}). Karena massa jenis aluminium lebih besar daripada massa jenis air, tegangan neraca tetap positif ketika balok tercelup seluruhnya.
+
+Pada Model 2, balok dianggap mengapung bebas. Massa jenis benda divariasikan dari 500 sampai 950 kg/m$^3$ dengan interval 50 kg/m$^3$. Setiap nilai memenuhi syarat lebih kecil daripada massa jenis air, sehingga fraksi volume dan tinggi tercelup dihitung menggunakan (\ref{eq:fraction}) dan (\ref{eq:height}). Nilai nominal SABIC PPcompound 5521 sebesar 900 kg/m$^3$ ditandai sebagai titik acuan material pada variasi tersebut.
+
+Visualisasi tiga dimensi konfigurasi kedua model ditunjukkan pada Gambar~\ref{fig:fbd1} dan Gambar~\ref{fig:fbd2}. Pada Model 1, balok aluminium ditampilkan pada kedalaman sisi bawah $h=0{,}020$ m, dengan vektor tegangan neraca dan gaya apung ke atas serta gaya berat ke bawah. Pada Model 2, visualisasi memperlihatkan balok polipropilena yang mengapung dengan bagian volume tercelup sebesar 90,16\%. Kedua visualisasi menunjukkan geometri benda, bidang permukaan air, dan arah gaya yang relevan terhadap kesetimbangan statis.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.88\textwidth,keepaspectratio]{visualisasi_3d_model_1.png}
+\caption{Visualisasi tiga dimensi balok aluminium yang ditahan neraca pegas pada kedalaman sisi bawah $h=0{,}020$ m.}
+\label{fig:fbd1}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.88\textwidth,keepaspectratio]{visualisasi_3d_model_2.png}
+\caption{Visualisasi tiga dimensi balok SABIC PPcompound 5521 yang mengapung bebas dengan fraksi volume tercelup 90,16\%.}
+\label{fig:fbd2}
+\end{figure*}
+
+\subsection{Asumsi Pemodelan}
+Asumsi yang digunakan adalah: (1) fluida diam, homogen, dan tidak termampatkan; (2) massa jenis fluida konstan; (3) benda kaku berbentuk balok sempurna; (4) benda tidak bersentuhan dengan dasar maupun dinding wadah, sehingga permukaan benda yang relevan dikelilingi fluida dan tidak terdapat gaya kontak penopang dari wadah; kondisi kontak tersebut berada di luar model ini dan dapat mengubah resultan gaya sebagaimana dibahas Lima \cite{lima2012}; (5) pengaruh viskositas dan tegangan permukaan diabaikan; (6) sistem berada dalam kesetimbangan statis; dan (7) gaya apung udara diabaikan sehingga berat awal pada Model 1 dianggap sebesar $mg$. Tekanan atmosfer digunakan sebagai tekanan referensi dan tidak dijumlahkan kembali ke dalam gaya apung yang dihitung dari tekanan ukur.
+
+\subsection{Batas Keberlakuan Model}
+Pada Model 1, untuk $h\leq0$ volume tercelup ditetapkan nol sehingga $F_B=0$. Untuk $0<h<H$, volume tercelup meningkat sebagai $Ah$ dan gaya apung meningkat linear terhadap kedalaman. Pada $h=H$, benda tepat tercelup seluruhnya; untuk $h>H$, volume tercelup dibatasi pada $AH$ sehingga gaya apung tetap konstan. Bentuk fungsi minimum-maksimum pada (\ref{eq:vdisp}) menerapkan ketiga kondisi tersebut.
+
+Pada Model 2, persamaan fraksi volume tercelup (\ref{eq:fraction}) berlaku untuk $0<\rho_o<\rho_f$, yaitu benda mengapung sebagian. Ketika $\rho_o=\rho_f$, model ideal memprediksi benda berada dalam keadaan netral dengan seluruh volumenya tercelup. Ketika $\rho_o>\rho_f$, persamaan tinggi tercelup tidak dapat ditafsirkan sebagai kondisi mengapung bebas karena rasio yang dihasilkan melebihi satu; benda akan tenggelam dalam model tanpa penopang tambahan. Oleh sebab itu, rentang 500--950 kg/m$^3$ dipilih agar seluruh titik variasi memenuhi syarat mengapung sebagian.
+
+\subsection{Verifikasi Perhitungan}
+Verifikasi dilakukan dengan memeriksa kesesuaian hasil numerik terhadap nilai analitis pada kondisi pencelupan penuh Model 1 dan kondisi mengapung Model 2. Selain itu, residu kesetimbangan gaya dihitung untuk setiap titik simulasi. Untuk Model 1, residu didefinisikan sebagai $r_1=T+F_B-F_g$, sedangkan untuk Model 2 sebagai $r_2=F_B-F_g$. Nilai residu mendekati nol menunjukkan bahwa persamaan kesetimbangan telah diterapkan secara konsisten dalam perhitungan.
+
+\section{Hasil dan Pembahasan}
+\subsection{Model 1: Gaya Apung dan Berat Semu}
+Gaya apung meningkat sebanding dengan kedalaman sisi bawah balok selama benda belum tercelup seluruhnya. Ketika $h$ mencapai tinggi balok 0,0400 m, seluruh volume balok telah tercelup sehingga volume fluida yang dipindahkan mencapai 0,0002000 m$^3$. Setelah kondisi tersebut, gaya apung tidak bertambah meskipun kedalaman bertambah, karena volume benda yang tercelup tetap.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{grafik_1_gaya_apung_vs_kedalaman.png}
+\caption{Hubungan gaya apung pada balok aluminium dengan kedalaman sisi bawah balok.}
+\label{fig:fb}
+\end{figure}
+
+Gambar~\ref{fig:fb} memperlihatkan kenaikan gaya apung hingga sekitar 1,958 N, kemudian kurva menjadi konstan setelah pencelupan penuh. Berat gravitasi aluminium tetap sebesar 5,296 N. Berdasarkan (\ref{eq:apparent}), pembacaan neraca berkurang seiring kenaikan gaya apung.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{grafik_2_berat_semu_vs_kedalaman.png}
+\caption{Perubahan pembacaan neraca pegas atau berat semu terhadap kedalaman pencelupan.}
+\label{fig:apparent}
+\end{figure}
+
+Gambar~\ref{fig:apparent} menunjukkan pembacaan neraca menurun dari 5,296 N pada kondisi belum tercelup menjadi 3,338 N setelah balok tercelup penuh. Penurunan ini tidak berarti massa maupun berat gravitasi benda berkurang. Gaya gravitasi tetap 5,296 N; yang berkurang adalah gaya penahan ke atas yang harus diberikan neraca karena sebagian berat benda ditopang oleh gaya apung air.
+
+Tabel~\ref{tab:model1} menyajikan beberapa titik kedalaman terpilih. Pada $h=0,0100$ m, gaya apung sebesar 0,4895 N dan pembacaan neraca sebesar 4,806 N. Pada $h=0,0400$ m dan $h=0,0600$ m, gaya apung sama, yaitu 1,958 N, sehingga pembacaan neraca tetap 3,338 N.
+
+\begin{table}[!t]
+\caption{Hasil Model 1 pada Kedalaman Terpilih}
+\label{tab:model1}
+\centering
+\footnotesize
+\begin{tabular}{ccc}
+\toprule
+$h$ (cm) & $F_B$ (N) & $T=W_{\mathrm{semu}}$ (N)\\
+\midrule
+0,000 & 0,000 & 5,296\\
+1,000 & 0,4895 & 4,806\\
+2,000 & 0,9789 & 4,317\\
+4,000 & 1,958 & 3,338\\
+6,000 & 1,958 & 3,338\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Interpretasi Kuantitatif Kemiringan Model 1}
+Untuk $0<h<H$, persamaan gaya apung dapat ditulis sebagai $F_B=\rho_f gAh$. Dengan demikian, kemiringan kurva gaya apung terhadap kedalaman adalah
+\begin{equation}
+\frac{dF_B}{dh}=\rho_f gA=48{,}95\ \mathrm{N/m}.
+\label{eq:slope}
+\end{equation}
+Nilai tersebut setara dengan kenaikan gaya apung sekitar 0,4895 N untuk setiap kenaikan kedalaman 1 cm selama balok belum tercelup penuh. Setelah $h\geq H$, volume tercelup tidak bertambah sehingga kemiringan kurva menjadi nol. Kemiringan ini merupakan konsekuensi langsung dari luas penampang dan massa jenis fluida yang dipertahankan konstan.
+
+\subsection{Model 2: Benda Mengapung Bebas}
+Untuk benda mengapung bebas, fraksi volume tercelup berbanding lurus dengan perbandingan massa jenis benda terhadap massa jenis air. Oleh karena itu, semakin besar massa jenis benda dalam rentang yang ditinjau, semakin besar bagian volumenya yang harus tercelup agar gaya apung sama dengan berat benda.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{grafik_3_persentase_tercelup_vs_massa_jenis.png}
+\caption{Persentase volume tercelup sebagai fungsi massa jenis benda pada Model 2.}
+\label{fig:percent}
+\end{figure}
+
+Gambar~\ref{fig:percent} menunjukkan kenaikan persentase volume tercelup dari 50,09\% pada massa jenis 500 kg/m$^3$ menjadi 95,17\% pada 950 kg/m$^3$. Kurva tersebut merupakan hubungan parametrik berdasarkan persamaan kesetimbangan, bukan hasil pengujian terhadap sepuluh material polipropilena yang berbeda.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{grafik_4_tinggi_tercelup_vs_massa_jenis.png}
+\caption{Tinggi tercelup balok sebagai fungsi massa jenis benda pada Model 2.}
+\label{fig:height}
+\end{figure}
+
+Gambar~\ref{fig:height} memperlihatkan tinggi tercelup meningkat secara linear terhadap massa jenis benda. Untuk SABIC PPcompound 5521 dengan massa jenis nominal 900 kg/m$^3$, persentase volume tercelup adalah 90,16\% dan tinggi tercelup 3,606 cm. Dengan tinggi total balok 4,000 cm, bagian yang berada di atas permukaan air adalah sekitar 0,3935 cm.
+
+\begin{table}[!t]
+\caption{Hasil Variasi Parametrik Model 2}
+\label{tab:model2}
+\centering
+\footnotesize
+\begin{tabular}{ccc}
+\toprule
+$\rho_o$ (kg/m$^3$) & Volume tercelup (\%) & $h_{\mathrm{sub}}$ (cm)\\
+\midrule
+500 & 50,09 & 2,004\\
+550 & 55,10 & 2,204\\
+600 & 60,11 & 2,404\\
+650 & 65,12 & 2,605\\
+700 & 70,13 & 2,805\\
+750 & 75,13 & 3,005\\
+800 & 80,14 & 3,206\\
+850 & 85,15 & 3,406\\
+900 & 90,16 & 3,606\\
+950 & 95,17 & 3,807\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Aluminium dengan massa jenis 2700 kg/m$^3$ tidak memenuhi syarat mengapung bebas karena massa jenisnya lebih besar daripada massa jenis air. Untuk balok aluminium pada geometri yang digunakan, gaya berat lebih besar daripada gaya apung maksimum. Oleh sebab itu, aluminium tidak dimasukkan sebagai titik pada kurva kesetimbangan benda mengapung.
+
+\subsection{Perbandingan Kedua Model}
+Kedua model memperlihatkan penerapan prinsip Archimedes pada kondisi batas yang berbeda. Model 1 menggambarkan benda yang tidak bebas bergerak karena ditahan neraca pegas. Gaya apung mengurangi tegangan neraca, tetapi tidak mengubah berat gravitasi benda. Model 2 menggambarkan benda yang bebas mengapung sehingga posisi kesetimbangannya ditentukan oleh kesamaan gaya apung dan berat benda. Dengan demikian, Model 1 meninjau perubahan gaya penahan eksternal, sedangkan Model 2 meninjau perubahan volume tercelup yang diperlukan untuk mencapai kesetimbangan.
+
+\subsection{Verifikasi Komputasional dan Lima Temuan Utama}
+Nilai analitis gaya apung maksimum pada Model 1 adalah 1,958 N. Berat gravitasi balok aluminium adalah 5,296 N dan tegangan minimum neraca pegas adalah 3,338 N. Untuk Model 2 pada massa jenis 900 kg/m$^3$, fraksi volume tercelup adalah 90,16\% dan tinggi tercelup adalah 0,03606 m. Hasil perhitungan Python sesuai dengan nilai analitis tersebut.
+
+Residu kesetimbangan maksimum pada Model 1 berada pada orde $10^{-15}$ N, sedangkan pada Model 2 berada pada orde $10^{-16}$ N. Nilai tersebut menunjukkan kesesuaian persamaan kesetimbangan pada presisi numerik komputasi. Residu yang kecil tidak dapat diperlakukan sebagai bukti kesesuaian dengan kondisi nyata, karena tidak terdapat data eksperimen sebagai pembanding.
+
+Lima temuan utama penelitian adalah: (1) gaya apung bertambah sebanding dengan kedalaman selama balok belum tercelup penuh; (2) setelah seluruh balok tercelup, gaya apung mencapai nilai konstan sekitar 1,958 N; (3) pembacaan neraca pegas aluminium turun dari sekitar 5,296 N menjadi 3,338 N tanpa perubahan berat gravitasi benda; (4) pada benda mengapung, peningkatan massa jenis menghasilkan peningkatan persentase dan tinggi pencelupan; dan (5) balok SABIC PPcompound 5521 pada massa jenis nominal 900 kg/m$^3$ tercelup sekitar 90,16\% dengan tinggi tercelup 3,606 cm.
+
+\subsection{Keterbatasan}
+Penelitian ini terbatas pada model statis dan geometri balok ideal. Pengaruh viskositas, tegangan permukaan, ketidakhomogenan fluida, variasi temperatur, serta gaya apung udara diabaikan. Nilai massa jenis material merupakan nilai referensi/nominal yang digunakan dalam model. Tidak dilakukan pengukuran laboratorium, sehingga hasil belum divalidasi secara eksperimental. Pengembangan berikutnya dapat dilakukan melalui pengukuran gaya pada neraca pegas untuk beberapa kedalaman pencelupan, pengukuran dimensi balok dan massa jenis fluida, serta pengamatan tinggi tercelup pada benda yang mengapung. Setiap kondisi pengukuran perlu diulang, alat ukur dikalibrasi, dan ketidakpastian pembacaan dicatat. Benda harus dijaga agar tidak menyentuh dasar atau dinding wadah. Data eksperimen tersebut selanjutnya dapat dibandingkan dengan prediksi model untuk melakukan validasi eksperimental.
+
+\section{Kesimpulan}
+Penelitian ini telah menyusun dua model statis untuk menganalisis gaya apung dan berat semu berdasarkan prinsip Archimedes. Pada Model 1, gaya apung balok aluminium meningkat seiring kedalaman hingga mencapai 1,958 N saat balok tercelup penuh. Akibatnya, pembacaan neraca pegas turun dari 5,296 N menjadi 3,338 N. Penurunan tersebut merupakan penurunan gaya penahan yang terbaca pada neraca, bukan penurunan massa atau berat gravitasi benda. Pada Model 2, massa jenis benda menentukan fraksi dan tinggi volume yang tercelup. Balok SABIC PPcompound 5521 dengan massa jenis nominal 900 kg/m$^3$ memiliki volume tercelup 90,16\% dan tinggi tercelup 3,606 cm. Variasi massa jenis 500--950 kg/m$^3$ merupakan variasi parametrik matematis. Hasil Python konsisten dengan perhitungan analitis dan residu kesetimbangan mendekati nol. Namun, karena penelitian tidak melibatkan pengujian laboratorium, kesimpulan dibatasi pada konsistensi model matematis dan komputasional.
+
+\begin{thebibliography}{00}
+\bibitem{openstax}
+W. Moebs, S. J. Ling, and J. Sanny, ``14.4 Archimedes' Principle and Buoyancy,'' in \emph{University Physics Volume 1}. Houston, TX, USA: OpenStax, 2016. [Online]. Available: \url{https://openstax.org/books/university-physics-volume-1/pages/14-4-archimedes-principle-and-buoyancy}.
+
+\bibitem{OIML}
+International Organization of Legal Metrology, \emph{OIML R 49-2: Water Meters Intended for the Metering of Cold Potable Water---Part 2: Test Methods}, 2004, Table F.1. [Online]. Available: \url{https://www.oiml.org/en/files/pdf_r/r049-2-e04.pdf}.
+
+\bibitem{SABIC}
+SABIC, ``SABIC\textsuperscript{\textregistered} PPcompound 5521,'' [Online]. Available: \url{https://www.sabic.com/ar/products/polymers/polypropylene-pp/sabic-ppcompound}.
+
+\bibitem{depaiva2019}
+E. De Paiva, ``A simplified description of bodies floating in the water,'' \emph{Revista Brasileira de Ensino de Física}, vol. 41, no. 4, Art. no. e20190066, 2019, doi: 10.1590/1806-9126-RBEF-2019-0066.
+
+\bibitem{naylor2022}
+D. Naylor and S. S. H. Tsai, ``Archimedes' principle with surface tension effects in undergraduate fluid mechanics,'' \emph{International Journal of Mechanical Engineering Education}, vol. 50, no. 3, pp. 749--763, 2022, doi: 10.1177/03064190211055431.
+
+\bibitem{lima2012}
+F. M. S. Lima, ``Using surface integrals for checking Archimedes' law of buoyancy,'' \emph{European Journal of Physics}, vol. 33, no. 1, pp. 101--113, 2012, doi: 10.1088/0143-0807/33/1/009.
+\end{thebibliography}
+
+\end{document}
